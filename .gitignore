@@ -1,7 +1,8 @@
 # ==========================================
-# Dokumen Proposal / Referensi Lokal
+# Dokumen Proposal / Referensi Lokal & Laporan Generate
 # ==========================================
 doc/
+reports/
 
 # ==========================================
 # Dataset, Cache, & Arsip Besar
