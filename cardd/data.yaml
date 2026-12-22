@@ -1,3 +1,4 @@
+path: D:/App Development/mini-project-deep-learning/cardd
 train: images/train
 val: images/val
 test: images/test
