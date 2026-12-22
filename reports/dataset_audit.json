@@ -1,0 +1,176 @@
+{
+  "dataset_root": "D:\\App Development\\mini-project-deep-learning\\cardd",
+  "total_images": 4000,
+  "total_annotations": 8740,
+  "total_class_distribution": {
+    "0:dent": 2543,
+    "1:scratch": 3595,
+    "2:crack": 898,
+    "3:shattered_glass": 681,
+    "4:broken_lamp": 704,
+    "5:flat_tire": 319
+  },
+  "cross_split_duplicates_count": 0,
+  "cross_split_duplicates": [],
+  "splits": {
+    "train": {
+      "image_count": 2816,
+      "label_count": 2816,
+      "missing_labels": [],
+      "orphan_labels": [],
+      "empty_labels_count": 0,
+      "empty_labels": [],
+      "corrupt_images": [],
+      "total_annotations": 6211,
+      "class_distribution": {
+        "0:dent": 1806,
+        "1:scratch": 2560,
+        "2:crack": 651,
+        "3:shattered_glass": 475,
+        "4:broken_lamp": 494,
+        "5:flat_tire": 225
+      },
+      "invalid_lines": [],
+      "out_of_bounds_boxes_count": 0,
+      "out_of_bounds_boxes_sample": [],
+      "within_split_duplicate_hashes": 0,
+      "within_split_duplicates_sample": [],
+      "resolution": {
+        "min_width": 562,
+        "max_width": 1000,
+        "median_width": 1000,
+        "min_height": 333,
+        "max_height": 1000,
+        "median_height": 667,
+        "top_5_resolutions": [
+          [
+            "1000x667",
+            1374
+          ],
+          [
+            "1000x750",
+            402
+          ],
+          [
+            "1000x668",
+            155
+          ],
+          [
+            "667x1000",
+            73
+          ],
+          [
+            "1000x664",
+            72
+          ]
+        ]
+      }
+    },
+    "val": {
+      "image_count": 810,
+      "label_count": 810,
+      "missing_labels": [],
+      "orphan_labels": [],
+      "empty_labels_count": 0,
+      "empty_labels": [],
+      "corrupt_images": [],
+      "total_annotations": 1744,
+      "class_distribution": {
+        "0:dent": 501,
+        "1:scratch": 728,
+        "2:crack": 177,
+        "3:shattered_glass": 135,
+        "4:broken_lamp": 141,
+        "5:flat_tire": 62
+      },
+      "invalid_lines": [],
+      "out_of_bounds_boxes_count": 0,
+      "out_of_bounds_boxes_sample": [],
+      "within_split_duplicate_hashes": 0,
+      "within_split_duplicates_sample": [],
+      "resolution": {
+        "min_width": 562,
+        "max_width": 1000,
+        "median_width": 1000,
+        "min_height": 484,
+        "max_height": 1000,
+        "median_height": 667,
+        "top_5_resolutions": [
+          [
+            "1000x667",
+            402
+          ],
+          [
+            "1000x750",
+            133
+          ],
+          [
+            "1000x668",
+            35
+          ],
+          [
+            "667x1000",
+            23
+          ],
+          [
+            "750x1000",
+            19
+          ]
+        ]
+      }
+    },
+    "test": {
+      "image_count": 374,
+      "label_count": 374,
+      "missing_labels": [],
+      "orphan_labels": [],
+      "empty_labels_count": 0,
+      "empty_labels": [],
+      "corrupt_images": [],
+      "total_annotations": 785,
+      "class_distribution": {
+        "0:dent": 236,
+        "1:scratch": 307,
+        "2:crack": 70,
+        "3:shattered_glass": 71,
+        "4:broken_lamp": 69,
+        "5:flat_tire": 32
+      },
+      "invalid_lines": [],
+      "out_of_bounds_boxes_count": 0,
+      "out_of_bounds_boxes_sample": [],
+      "within_split_duplicate_hashes": 0,
+      "within_split_duplicates_sample": [],
+      "resolution": {
+        "min_width": 563,
+        "max_width": 1000,
+        "median_width": 1000,
+        "min_height": 490,
+        "max_height": 1000,
+        "median_height": 667,
+        "top_5_resolutions": [
+          [
+            "1000x667",
+            193
+          ],
+          [
+            "1000x750",
+            47
+          ],
+          [
+            "1000x668",
+            20
+          ],
+          [
+            "667x1000",
+            12
+          ],
+          [
+            "1000x664",
+            11
+          ]
+        ]
+      }
+    }
+  }
+}
