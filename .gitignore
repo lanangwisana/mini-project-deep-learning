@@ -1,0 +1,89 @@
+# ==========================================
+# Dokumen Proposal / Referensi Lokal
+# ==========================================
+doc/
+
+# ==========================================
+# Dataset, Cache, & Arsip Besar
+# ==========================================
+*.zip
+*.tar.gz
+*.rar
+*.7z
+cardd.zip
+*.cache
+cardd/labels/*.cache
+
+# ==========================================
+# Model Weights & Training Artifacts (YOLO)
+# ==========================================
+runs/
+weights/
+*.pt
+*.pth
+*.onnx
+*.engine
+wandb/
+mlruns/
+
+# ==========================================
+# Database & Penyimpanan Foto Inspeksi Lokal
+# (Menjaga data transaksi & foto kendaraan tidak masuk ke repo)
+# ==========================================
+*.db
+*.sqlite
+*.sqlite3
+storage/
+uploads/
+backend/storage/
+backend/uploads/
+
+# ==========================================
+# Python & FastAPI Backend
+# ==========================================
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.Python
+.venv/
+venv/
+env/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# ==========================================
+# Next.js / Node.js Frontend
+# ==========================================
+node_modules/
+.next/
+out/
+dist/
+build/
+.vercel/
+*.tsbuildinfo
+next-env.d.ts
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+
+# ==========================================
+# Environment & Secrets
+# ==========================================
+.env
+.env.local
+.env.*.local
+
+# ==========================================
+# OS & Editor / IDE
+# ==========================================
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.swp
+*.swo
