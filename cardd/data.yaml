@@ -1,0 +1,10 @@
+train: images/train
+val: images/val
+test: images/test
+names:
+  0: dent
+  1: scratch
+  2: crack
+  3: shattered_glass
+  4: broken_lamp
+  5: flat_tire
