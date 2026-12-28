@@ -1,69 +1,129 @@
-import Image from "next/image";
+import Link from "next/link";
 
-export default function Home() {
+const WORKFLOW_STEPS = [
+  {
+    step: "01",
+    title: "Registrasi",
+    desc: "Input kendaraan, layanan, dan status inspeksi.",
+    href: "/registrasi",
+  },
+  {
+    step: "02",
+    title: "Inspeksi Pra-Cuci",
+    desc: "Upload foto untuk deteksi kerusakan awal.",
+    href: "/inspeksi",
+  },
+  {
+    step: "03",
+    title: "Verifikasi",
+    desc: "Koreksi hasil deteksi atau tambah temuan manual.",
+    href: "/verifikasi",
+  },
+  {
+    step: "04",
+    title: "Antrean & Serah",
+    desc: "Pantau status cuci hingga penyerahan.",
+    href: "/antrean",
+  },
+  {
+    step: "05",
+    title: "Riwayat & Keluhan",
+    desc: "Cek bukti foto dan catat keluhan pelanggan.",
+    href: "/riwayat",
+  },
+];
+
+// 6 kelas kerusakan kendaraan yang dideteksi model YOLOv8 (dataset CarDD)
+const DAMAGE_CLASSES = [
+  "Dent (Penyok)",
+  "Scratch (Baret)",
+  "Crack (Retak)",
+  "Shattered Glass (Kaca Pecah)",
+  "Broken Lamp (Lampu Rusak)",
+  "Flat Tire (Ban Kempis)",
+];
+
+export default function HomePage() {
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
+    <div className="space-y-5">
+      <section className="rounded-2xl bg-gradient-to-r from-red-600 to-red-700 p-6 text-white shadow-sm">
+        <div className="flex flex-col items-start justify-between gap-4 md:flex-row md:items-center">
+          <div className="space-y-2.5">
+            <h1 className="text-2xl font-bold tracking-tight md:text-3xl">
+              Inspeksi Kendaraan Nusantara Car Wash
+            </h1>
+            <p className="max-w-xl text-sm text-red-50">
+              Dokumentasi kondisi kendaraan sebelum dicuci berbasis Deep Learning
+              untuk mendukung penanganan keluhan pelanggan.
+            </p>
+            <div className="flex flex-wrap gap-3 pt-1">
+              <Link
+                href="/registrasi"
+                className="rounded-lg bg-white px-4 py-2 text-sm font-semibold text-red-700 hover:bg-red-50"
+              >
+                Mulai Registrasi →
+              </Link>
+              <Link
+                href="/riwayat"
+                className="rounded-lg border border-white/40 px-4 py-2 text-sm font-medium text-white hover:bg-white/10"
+              >
+                Cari Riwayat
+              </Link>
+            </div>
+          </div>
+
+          <div className="shrink-0 rounded-xl bg-white p-2 shadow-md">
+            <img
+              src="/images/logo-white.png"
+              alt="Nusantara Car Wash Walikukun"
+              className="h-24 w-24 object-contain"
             />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+          </div>
         </div>
-      </main>
+      </section>
+
+      <section className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-5 py-3.5 shadow-xs">
+        <span className="text-xs font-semibold tracking-wide text-slate-600 uppercase">
+          6 Kelas Kerusakan Terdeteksi
+        </span>
+        <div className="flex flex-wrap gap-2">
+          {DAMAGE_CLASSES.map((label) => (
+            <span
+              key={label}
+              className="rounded-full bg-red-50 px-3 py-1 text-xs font-medium text-red-700"
+            >
+              {label}
+            </span>
+          ))}
+        </div>
+      </section>
+
+      <section className="space-y-3">
+        <h2 className="text-base font-bold text-slate-900">Alur Inspeksi</h2>
+
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+          {WORKFLOW_STEPS.map((item) => (
+            <Link
+              key={item.href}
+              href={item.href}
+              className="group flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-4 shadow-xs transition-all hover:border-red-300 hover:shadow-md"
+            >
+              <div>
+                <span className="inline-block rounded-md bg-red-50 px-2 py-0.5 text-xs font-bold text-red-700">
+                  {item.step}
+                </span>
+                <h3 className="mt-2.5 text-sm font-semibold text-slate-900">
+                  {item.title}
+                </h3>
+                <p className="mt-1 text-xs text-slate-600">{item.desc}</p>
+              </div>
+              <span className="mt-3 text-xs font-medium text-slate-400 group-hover:text-red-600">
+                Buka →
+              </span>
+            </Link>
+          ))}
+        </div>
+      </section>
     </div>
   );
 }
