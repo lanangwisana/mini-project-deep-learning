@@ -1,10 +1,11 @@
 "use client";
 
 import { ChangeEvent, useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import BoundingBoxOverlay from "@/components/BoundingBoxOverlay";
 import { predictInspection } from "@/lib/api";
-import { Detection, Transaction } from "@/types/inspection";
+import { DAMAGE_LABELS, Detection, Transaction } from "@/types/inspection";
 
 const CAR_PARTS = [
   "Depan",
@@ -16,17 +17,21 @@ const CAR_PARTS = [
 
 const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp"];
 
+interface PartUpload {
+  file: File;
+  previewUrl: string;
+  detections: Detection[];
+  predicted: boolean;
+  unreadable: boolean;
+}
+
 export default function InspeksiPage() {
   const router = useRouter();
 
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [selectedTxId, setSelectedTxId] = useState("");
-  const [carPart, setCarPart] = useState(CAR_PARTS[0]);
-  const [selectedFile, setSelectedFile] = useState<File | null>(null);
-  const [previewUrl, setPreviewUrl] = useState("");
-  const [detections, setDetections] = useState<Detection[]>([]);
-  const [hasPredicted, setHasPredicted] = useState(false);
-  const [unreadableNote, setUnreadableNote] = useState(false);
+  const [activePart, setActivePart] = useState(CAR_PARTS[0]);
+  const [uploads, setUploads] = useState<Record<string, PartUpload>>({});
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
@@ -34,75 +39,99 @@ export default function InspeksiPage() {
     const saved: Transaction[] = JSON.parse(
       localStorage.getItem("ncw_transactions") || "[]"
     );
-    setTransactions(saved);
+    const inspections: { transaction_id: string }[] = JSON.parse(
+      localStorage.getItem("ncw_inspections") || "[]"
+    );
+    const verifiedIds = inspections.map((i) => i.transaction_id);
+
+    // Hanya tampilkan transaksi yang wajib inspeksi dan BELUM selesai diverifikasi
+    const pending = saved.filter(
+      (tx) => tx.inspection_status === "inspected" && !verifiedIds.includes(tx.id)
+    );
+    setTransactions(pending);
 
     const activeId = localStorage.getItem("ncw_active_tx");
-    if (activeId) {
+    if (activeId && pending.some((tx) => tx.id === activeId)) {
       setSelectedTxId(activeId);
-    } else if (saved.length > 0) {
-      setSelectedTxId(saved[0].id);
+    } else if (pending.length > 0) {
+      setSelectedTxId(pending[0].id);
     }
   }, []);
 
-  function handleFileChange(e: ChangeEvent<HTMLInputElement>) {
+  function handleFileChange(part: string, e: ChangeEvent<HTMLInputElement>) {
     setError("");
-    setHasPredicted(false);
-    setDetections([]);
-    setUnreadableNote(false);
-
     const file = e.target.files?.[0];
     if (!file) return;
 
-    // Validasi tipe file supaya file non-gambar tidak diproses/disimpan sebagai bukti
     if (!ALLOWED_TYPES.includes(file.type)) {
-      setSelectedFile(null);
-      setPreviewUrl("");
-      setError("Format file tidak valid. Gunakan foto JPG, PNG, atau WEBP.");
+      setError(`Format file untuk bagian ${part} tidak valid. Gunakan JPG, PNG, atau WEBP.`);
       return;
     }
 
     if (file.size > 10 * 1024 * 1024) {
-      setSelectedFile(null);
-      setPreviewUrl("");
-      setError("Ukuran foto terlalu besar (maksimal 10 MB).");
+      setError(`Ukuran foto bagian ${part} terlalu besar (maksimal 10 MB).`);
       return;
     }
 
-    setSelectedFile(file);
-
-    // Pakai FileReader (base64) biar gambar masih terbaca pas pindah ke halaman /verifikasi
     const reader = new FileReader();
     reader.onload = () => {
       if (typeof reader.result === "string") {
-        setPreviewUrl(reader.result);
+        setUploads((prev) => ({
+          ...prev,
+          [part]: {
+            file,
+            previewUrl: reader.result as string,
+            detections: [],
+            predicted: false,
+            unreadable: false,
+          },
+        }));
+        setActivePart(part);
       }
     };
     reader.readAsDataURL(file);
   }
 
-  async function handleAnalyze() {
-    if (!selectedFile) {
-      setError("Pilih foto kendaraan terlebih dahulu.");
+  function handleRemovePart(part: string) {
+    setUploads((prev) => {
+      const copy = { ...prev };
+      delete copy[part];
+      return copy;
+    });
+  }
+
+  function handleToggleUnreadable(part: string, checked: boolean) {
+    setUploads((prev) => {
+      const target = prev[part];
+      if (!target) return prev;
+      return { ...prev, [part]: { ...target, unreadable: checked } };
+    });
+  }
+
+  const uploadedParts = CAR_PARTS.filter((p) => Boolean(uploads[p]));
+  const readyForVerification =
+    uploadedParts.length > 0 &&
+    uploadedParts.every((p) => uploads[p].predicted || uploads[p].unreadable);
+
+  async function handleAnalyzeAll() {
+    if (uploadedParts.length === 0 || !selectedTxId) {
+      setError("Unggah minimal 1 foto bagian kendaraan terlebih dahulu.");
       return;
     }
 
     setError("");
     setLoading(true);
     try {
-      const result = await predictInspection(selectedFile);
-      setDetections(result);
-      setHasPredicted(true);
-
-      // Simpan sementara buat dibaca di halaman Verifikasi
-      localStorage.setItem(
-        "ncw_active_inspection",
-        JSON.stringify({
-          transaction_id: selectedTxId || "TRX-DEMO",
-          car_part: carPart,
-          image_url: previewUrl,
-          initial_detections: result,
-        })
-      );
+      const nextUploads = { ...uploads };
+      for (const part of uploadedParts) {
+        const result = await predictInspection(nextUploads[part].file);
+        nextUploads[part] = {
+          ...nextUploads[part],
+          detections: result,
+          predicted: true,
+        };
+      }
+      setUploads(nextUploads);
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "Gagal memproses deteksi gambar."
@@ -113,165 +142,266 @@ export default function InspeksiPage() {
   }
 
   function handleGoToVerification() {
-    // Pastikan tetap bisa lanjut ke verifikasi manual meski tidak ada deteksi / foto buram
+    const items = uploadedParts.map((part) => ({
+      car_part: part,
+      image_url: uploads[part].previewUrl,
+      initial_detections: uploads[part].detections,
+      unreadable: uploads[part].unreadable,
+    }));
+
     localStorage.setItem(
       "ncw_active_inspection",
       JSON.stringify({
-        transaction_id: selectedTxId || "TRX-DEMO",
-        car_part: carPart,
-        image_url: previewUrl,
-        initial_detections: detections,
-        unreadable: unreadableNote,
+        transaction_id: selectedTxId,
+        items,
       })
     );
     router.push("/verifikasi");
   }
 
-  return (
-    <div className="mx-auto max-w-4xl space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold">Inspeksi Pra-Cuci</h1>
+  if (transactions.length === 0) {
+    return (
+      <div className="space-y-4 rounded-xl border border-slate-200 bg-white p-6 shadow-xs">
+        <h1 className="text-2xl font-bold text-slate-900">Inspeksi Pra-Cuci</h1>
         <p className="text-sm text-slate-600">
-          Unggah foto bagian kendaraan untuk mendeteksi kerusakan awal sebelum dicuci.
+          Belum ada kendaraan terdaftar yang membutuhkan inspeksi. Silakan
+          selesaikan <strong>Tahap 1 (Registrasi)</strong> terlebih dahulu.
+        </p>
+        <Link
+          href="/registrasi"
+          className="inline-block rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700"
+        >
+          Ke Halaman Registrasi →
+        </Link>
+      </div>
+    );
+  }
+
+  const currentPreview = uploads[activePart];
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-2xl font-bold text-slate-900">Inspeksi Pra-Cuci</h1>
+        <p className="text-sm text-slate-600">
+          Unggah satu atau beberapa bagian kendaraan sekaligus, lalu jalankan
+          deteksi kerusakan sebelum masuk ke tahap verifikasi.
         </p>
       </div>
 
-      <div className="space-y-4 rounded-lg border bg-white p-6">
-        {error && (
-          <div className="rounded-md bg-red-50 p-3 text-sm text-red-700">
-            {error}
-          </div>
-        )}
-
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div>
-            <label className="mb-1 block text-sm font-medium">ID Transaksi</label>
-            {transactions.length > 0 ? (
-              <select
-                value={selectedTxId}
-                onChange={(e) => setSelectedTxId(e.target.value)}
-                className="w-full rounded-md border px-3 py-2 text-sm"
-              >
-                {transactions.map((tx) => (
-                  <option key={tx.id} value={tx.id}>
-                    {tx.id} — {tx.plate_number} ({tx.vehicle_model})
-                  </option>
-                ))}
-              </select>
-            ) : (
-              <input
-                type="text"
-                value={selectedTxId}
-                onChange={(e) => setSelectedTxId(e.target.value)}
-                placeholder="Contoh: TRX-DEMO (atau isi di Registrasi)"
-                className="w-full rounded-md border px-3 py-2 text-sm"
-              />
-            )}
-          </div>
+      <div className="grid gap-6 lg:grid-cols-2">
+        {/* Kiri: Pilih Transaksi & Upload Multi-Bagian */}
+        <div className="space-y-4 rounded-xl border border-slate-200 bg-white p-6 shadow-xs">
+          {error && (
+            <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+              {error}
+            </div>
+          )}
 
           <div>
-            <label className="mb-1 block text-sm font-medium">Bagian Kendaraan</label>
+            <label className="mb-1 block text-sm font-medium text-slate-700">
+              Pilih Transaksi (Dari Tahap 1)
+            </label>
             <select
-              value={carPart}
-              onChange={(e) => setCarPart(e.target.value)}
-              className="w-full rounded-md border px-3 py-2 text-sm"
+              value={selectedTxId}
+              onChange={(e) => setSelectedTxId(e.target.value)}
+              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-red-500 focus:ring-1 focus:ring-red-500 focus:outline-none"
             >
-              {CAR_PARTS.map((part) => (
-                <option key={part} value={part}>
-                  {part}
+              {transactions.map((tx) => (
+                <option key={tx.id} value={tx.id}>
+                  {tx.id} — {tx.plate_number} ({tx.vehicle_model})
                 </option>
               ))}
             </select>
           </div>
+
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <label className="text-sm font-medium text-slate-700">
+                Upload Foto per Bagian Kendaraan
+              </label>
+              <span className="text-xs text-slate-500">
+                {uploadedParts.length} / {CAR_PARTS.length} terisi
+              </span>
+            </div>
+
+            <div className="space-y-2">
+              {CAR_PARTS.map((part) => {
+                const data = uploads[part];
+                const isSelected = activePart === part;
+
+                return (
+                  <div
+                    key={part}
+                    onClick={() => setActivePart(part)}
+                    className={`flex cursor-pointer items-center justify-between gap-3 rounded-lg border p-3 text-sm transition-colors ${
+                      isSelected
+                        ? "border-red-500 bg-red-50/50"
+                        : "border-slate-200 bg-slate-50/60 hover:bg-slate-50"
+                    }`}
+                  >
+                    <div className="min-w-0">
+                      <p className="font-semibold text-slate-900">{part}</p>
+                      {data ? (
+                        <p className="truncate text-xs text-slate-600">
+                          {data.file.name}{" "}
+                          {data.predicted && (
+                            <span className="font-semibold text-green-700">
+                              • {data.detections.length} temuan
+                            </span>
+                          )}
+                          {data.unreadable && (
+                            <span className="font-semibold text-amber-700">
+                              • Tidak dapat dinilai
+                            </span>
+                          )}
+                        </p>
+                      ) : (
+                        <p className="text-xs text-slate-400">Belum ada foto</p>
+                      )}
+                    </div>
+
+                    <div
+                      className="flex shrink-0 items-center gap-2"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <label className="cursor-pointer rounded-md bg-white px-3 py-1.5 text-xs font-semibold text-red-700 ring-1 ring-red-200 hover:bg-red-50">
+                        {data ? "Ganti" : "+ Foto"}
+                        <input
+                          type="file"
+                          accept="image/jpeg,image/png,image/webp"
+                          onChange={(e) => handleFileChange(part, e)}
+                          className="hidden"
+                        />
+                      </label>
+                      {data && (
+                        <button
+                          type="button"
+                          onClick={() => handleRemovePart(part)}
+                          className="rounded-md px-2 py-1.5 text-xs text-slate-500 hover:bg-slate-200 hover:text-slate-800"
+                          title="Hapus foto bagian ini"
+                        >
+                          ×
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="space-y-2.5 pt-2">
+            <button
+              type="button"
+              onClick={handleAnalyzeAll}
+              disabled={uploadedParts.length === 0 || loading}
+              className="w-full rounded-lg bg-red-600 px-5 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-red-700 disabled:bg-slate-300"
+            >
+              {loading
+                ? "Memproses Deteksi Semua Foto..."
+                : `Deteksi Semua Foto (${uploadedParts.length})`}
+            </button>
+
+            {readyForVerification && (
+              <button
+                type="button"
+                onClick={handleGoToVerification}
+                className="w-full rounded-lg bg-green-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-green-700"
+              >
+                Lanjut ke Tahap 3: Verifikasi ({uploadedParts.length} Bagian) →
+              </button>
+            )}
+          </div>
         </div>
 
-        <div>
-          <label className="mb-1 block text-sm font-medium">
-            Foto Kendaraan (JPG / PNG / WEBP)
-          </label>
-          <input
-            type="file"
-            accept="image/jpeg,image/png,image/webp"
-            onChange={handleFileChange}
-            className="block w-full text-sm text-slate-600 file:mr-4 file:rounded-md file:border-0 file:bg-blue-50 file:px-4 file:py-2 file:text-sm file:font-medium file:text-blue-700 hover:file:bg-blue-100"
-          />
-        </div>
+        {/* Kanan: Preview Foto & Deteksi Bagian yang Dipilih */}
+        <div className="space-y-4 rounded-xl border border-slate-200 bg-white p-6 shadow-xs">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-base font-semibold text-slate-900">
+              Preview — Bagian {activePart}
+            </h2>
+            {uploadedParts.length > 1 && (
+              <div className="flex flex-wrap gap-1">
+                {uploadedParts.map((part) => (
+                  <button
+                    key={part}
+                    type="button"
+                    onClick={() => setActivePart(part)}
+                    className={`rounded-md px-2.5 py-1 text-xs font-medium ${
+                      activePart === part
+                        ? "bg-red-600 text-white"
+                        : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+                    }`}
+                  >
+                    {part}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
 
-        <div className="flex flex-wrap items-center gap-3">
-          <button
-            type="button"
-            onClick={handleAnalyze}
-            disabled={!selectedFile || loading}
-            className="rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:bg-slate-300"
-          >
-            {loading ? "Memproses Deteksi..." : "Deteksi Kerusakan"}
-          </button>
-
-          {previewUrl && (
-            <label className="flex items-center gap-2 text-sm text-slate-700">
-              <input
-                type="checkbox"
-                checked={unreadableNote}
-                onChange={(e) => setUnreadableNote(e.target.checked)}
+          {currentPreview ? (
+            <div className="space-y-4">
+              <BoundingBoxOverlay
+                imageUrl={currentPreview.previewUrl}
+                detections={currentPreview.detections}
               />
-              Tandai foto tidak dapat dinilai (lanjut inspeksi manual)
-            </label>
+
+              <label className="flex cursor-pointer items-center gap-2 text-xs text-slate-700">
+                <input
+                  type="checkbox"
+                  checked={currentPreview.unreadable}
+                  onChange={(e) =>
+                    handleToggleUnreadable(activePart, e.target.checked)
+                  }
+                  className="accent-red-600"
+                />
+                Tandai foto bagian {activePart} tidak dapat dinilai (lanjut
+                inspeksi manual)
+              </label>
+
+              {currentPreview.predicted && currentPreview.detections.length === 0 && (
+                <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
+                  Tidak ada kerusakan terdeteksi pada bagian {activePart}. Anda
+                  tetap dapat menambah temuan manual di tahap Verifikasi.
+                </div>
+              )}
+
+              {currentPreview.detections.length > 0 && (
+                <div className="space-y-1.5">
+                  <p className="text-xs font-semibold text-slate-700">
+                    Deteksi Awal ({currentPreview.detections.length}):
+                  </p>
+                  <ul className="space-y-1 text-xs">
+                    {currentPreview.detections.map((det) => (
+                      <li
+                        key={det.id}
+                        className="flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50 px-3 py-2"
+                      >
+                        <span className="font-medium text-slate-800">
+                          {DAMAGE_LABELS[det.class_name] || det.class_name}
+                        </span>
+                        <span className="rounded-full bg-red-50 px-2 py-0.5 font-semibold text-red-700">
+                          {Math.round(det.confidence * 100)}%
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </div>
+          ) : (
+            <div className="flex h-72 items-center justify-center rounded-lg border border-dashed border-slate-300 bg-slate-50 p-6 text-center text-sm text-slate-500">
+              <p className="max-w-xs leading-relaxed">
+                Klik <strong>+ Foto</strong> pada bagian{" "}
+                <strong>{activePart}</strong> di sebelah kiri untuk mengunggah
+                dan melihat preview di sini.
+              </p>
+            </div>
           )}
         </div>
       </div>
-
-      {previewUrl && (
-        <div className="space-y-4 rounded-lg border bg-white p-6">
-          <h2 className="text-lg font-semibold">
-            Hasil Deteksi — Bagian {carPart}
-          </h2>
-
-          <BoundingBoxOverlay imageUrl={previewUrl} detections={detections} />
-
-          {hasPredicted && detections.length === 0 && (
-            <div className="rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
-              Tidak ada kerusakan terdeteksi oleh model. Anda tetap dapat
-              melanjutkan ke halaman Verifikasi untuk inspeksi manual.
-            </div>
-          )}
-
-          {unreadableNote && (
-            <div className="rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
-              Foto ditandai tidak dapat dinilai. Silakan lanjut ke Verifikasi
-              untuk mencatat temuan secara manual.
-            </div>
-          )}
-
-          {detections.length > 0 && (
-            <div className="space-y-2">
-              <p className="text-sm font-medium">Daftar Deteksi Awal:</p>
-              <ul className="space-y-1 text-sm">
-                {detections.map((det) => (
-                  <li
-                    key={det.id}
-                    className="flex items-center justify-between rounded border bg-slate-50 px-3 py-2"
-                  >
-                    <span className="font-medium">{det.class_name}</span>
-                    <span className="text-slate-600">
-                      Confidence: {Math.round(det.confidence * 100)}%
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-
-          {(hasPredicted || unreadableNote) && (
-            <button
-              type="button"
-              onClick={handleGoToVerification}
-              className="rounded-md bg-green-600 px-4 py-2 text-sm font-medium text-white hover:bg-green-700"
-            >
-              Lanjut ke Verifikasi Petugas →
-            </button>
-          )}
-        </div>
-      )}
     </div>
   );
 }
