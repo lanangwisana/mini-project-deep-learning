@@ -7,6 +7,16 @@ export type DamageClass =
     | "broken_lamp"
     | "flat_tire";
 
+// Label Bahasa Indonesia untuk tampilan UI (tetap simpan class_name asli buat API YOLO)
+export const DAMAGE_LABELS: Record<DamageClass, string> = {
+    dent: "Penyok",
+    scratch: "Baret",
+    crack: "Retak",
+    shattered_glass: "Kaca Pecah",
+    broken_lamp: "Lampu Rusak",
+    flat_tire: "Ban Kempis",
+};
+
 // Struktur 1 kotak deteksi dari hasil prediksi YOLO
 export interface Detection {
     id: string;

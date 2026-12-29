@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Detection } from "@/types/inspection";
+import { DAMAGE_LABELS, Detection } from "@/types/inspection";
 
 interface BoundingBoxOverlayProps {
   imageUrl: string;
@@ -58,7 +58,7 @@ export default function BoundingBoxOverlay({
                 className={`inline-flex items-center gap-1 px-1.5 py-0.5 text-xs font-medium text-white ${badgeColor}`}
               >
                 <span>
-                  {det.class_name}{" "}
+                  {DAMAGE_LABELS[det.class_name] || det.class_name}{" "}
                   {det.is_manual
                     ? "(Manual)"
                     : `(${Math.round(det.confidence * 100)}%)`}
